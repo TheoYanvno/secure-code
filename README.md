@@ -2,7 +2,7 @@
 
 Static application security testing: SecureCode reads Python source code, finds security flaws, and explains each one with why it matters and how to fix it, right in a developer's workflow.
 
-## What it does
+## Features
 
 - **Syntax-aware rules.** Python files are parsed into their syntax tree, so the rules look at real calls and arguments (`subprocess.run(..., shell=True)`, `cursor.execute(f"SELECT …{x}")`) instead of matching text. Every text file (code, config, `.env`) is also checked for keys that look real.
 - **Twelve small, explainable rules**, each mapped to a CWE with a severity, a reason and a fix:
@@ -28,9 +28,9 @@ Static application security testing: SecureCode reads Python source code, finds 
 - **A React report viewer** (`dashboard/dist/index.html`): open a JSON report to filter findings by severity, search by file, rule or CWE, and read each finding's code, reason and fix. The report never leaves the browser.
 - **Suppressions** for a reviewed false positive: `# securecode: ignore SC007` on the line (or the line above).
 
-## Run it (Windows, macOS or Linux)
+## Run it
 
-Python 3.10 or newer; no packages to install.
+Works on Windows, macOS and Linux with Python 3.10 or newer; no packages to install.
 
 ```
 python -m securecode scan path\to\project
@@ -44,15 +44,9 @@ Try it on the deliberately insecure example: `python -m securecode scan examples
 
 Tests: `python -m unittest discover tests`. To rebuild the viewer: `npm install` then `npm run build`.
 
-## What's next
-
-- C# rules with Roslyn
-- More languages' secrets and configuration files
-- A baseline file, so a project can adopt it and fail only on new findings
-
 ## Built with
 
-Python (`ast`, standard library only), SARIF 2.1.0, GitHub Actions, React and esbuild
+Python (`ast`, standard library only), SARIF 2.1.0, GitHub Actions, React, esbuild
 
 ## Responsible use
 
