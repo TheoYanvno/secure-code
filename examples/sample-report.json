@@ -1,0 +1,131 @@
+{
+  "tool": "SecureCode",
+  "version": "0.1.0",
+  "target": "examples",
+  "summary": {
+    "critical": 0,
+    "high": 6,
+    "medium": 2,
+    "low": 1,
+    "total": 9
+  },
+  "findings": [
+    {
+      "rule": "SC001",
+      "name": "Hardcoded password or secret",
+      "severity": "high",
+      "cwe": 798,
+      "file": "vulnerable_app.py",
+      "line": 12,
+      "column": 1,
+      "code": "DB_PASSWORD = \"Sup3rS3cretPassw0rd\"",
+      "why": "A secret written in the code is readable by anyone who can read the repository, and lives on in its history.",
+      "fix": "Read it from an environment variable or a secrets manager (os.environ['DB_PASSWORD']), and rotate the one that was committed.",
+      "detail": "DB_PASSWORD is set to a literal value"
+    },
+    {
+      "rule": "SC009",
+      "name": "Debug mode on",
+      "severity": "low",
+      "cwe": 489,
+      "file": "vulnerable_app.py",
+      "line": 13,
+      "column": 1,
+      "code": "DEBUG = True",
+      "why": "Debug mode shows stack traces and settings to visitors, and Flask's debugger can run code.",
+      "fix": "Read it from the environment, off by default: app.run(debug=os.environ.get('APP_DEBUG') == '1').",
+      "detail": "DEBUG = True"
+    },
+    {
+      "rule": "SC005",
+      "name": "SQL built from strings",
+      "severity": "high",
+      "cwe": 89,
+      "file": "vulnerable_app.py",
+      "line": 18,
+      "column": 12,
+      "code": "return db.execute(f\"SELECT * FROM users WHERE name = '{name}'\").fetchall()",
+      "why": "Building a query with f-strings, % or + lets input change the query itself (SQL injection).",
+      "fix": "Use parameters: cursor.execute(\"SELECT * FROM users WHERE id = ?\", (user_id,)).",
+      "detail": "db.execute() with a query built from strings"
+    },
+    {
+      "rule": "SC003",
+      "name": "Weak hash for security",
+      "severity": "medium",
+      "cwe": 327,
+      "file": "vulnerable_app.py",
+      "line": 22,
+      "column": 12,
+      "code": "return hashlib.md5(password.encode()).hexdigest()",
+      "why": "MD5 and SHA-1 have practical collision attacks and are far too fast for passwords.",
+      "fix": "Use hashlib.sha256 for integrity, and hashlib.scrypt, bcrypt or argon2 for passwords. If it isn't for security, pass usedforsecurity=False.",
+      "detail": "hashlib.md5"
+    },
+    {
+      "rule": "SC004",
+      "name": "Unsafe deserialization",
+      "severity": "high",
+      "cwe": 502,
+      "file": "vulnerable_app.py",
+      "line": 26,
+      "column": 12,
+      "code": "return pickle.loads(blob)",
+      "why": "pickle, marshal and yaml.load can run code while loading. Loading data someone else controls can take over the program.",
+      "fix": "Use json, or yaml.safe_load. Only unpickle data you created and protected yourself.",
+      "detail": "pickle.loads"
+    },
+    {
+      "rule": "SC004",
+      "name": "Unsafe deserialization",
+      "severity": "high",
+      "cwe": 502,
+      "file": "vulnerable_app.py",
+      "line": 30,
+      "column": 12,
+      "code": "return yaml.load(text)",
+      "why": "pickle, marshal and yaml.load can run code while loading. Loading data someone else controls can take over the program.",
+      "fix": "Use json, or yaml.safe_load. Only unpickle data you created and protected yourself.",
+      "detail": "yaml.load without SafeLoader"
+    },
+    {
+      "rule": "SC006",
+      "name": "Command run through a shell",
+      "severity": "high",
+      "cwe": 78,
+      "file": "vulnerable_app.py",
+      "line": 34,
+      "column": 12,
+      "code": "return subprocess.run(f\"ping -c 1 {host}\", shell=True)",
+      "why": "shell=True, os.system and os.popen pass the command to a shell, where input can add commands of its own.",
+      "fix": "Pass a list of arguments without a shell: subprocess.run([\"ping\", \"-c\", \"1\", host], check=True).",
+      "detail": "subprocess.run(shell=True)"
+    },
+    {
+      "rule": "SC007",
+      "name": "eval or exec on dynamic input",
+      "severity": "high",
+      "cwe": 95,
+      "file": "vulnerable_app.py",
+      "line": 38,
+      "column": 12,
+      "code": "return eval(expression)",
+      "why": "eval and exec run any Python they're given. With input from outside, that's remote code execution.",
+      "fix": "Use ast.literal_eval for data, or a lookup table of allowed operations.",
+      "detail": "eval() on a value that isn't a literal"
+    },
+    {
+      "rule": "SC012",
+      "name": "Predictable random value for a secret",
+      "severity": "medium",
+      "cwe": 330,
+      "file": "vulnerable_app.py",
+      "line": 42,
+      "column": 16,
+      "code": "return str(random.randint(100000, 999999))",
+      "why": "The random module is predictable; tokens, passwords or codes made with it can be guessed.",
+      "fix": "Use the secrets module: secrets.token_urlsafe(32), secrets.randbelow(n).",
+      "detail": "random.randint in make_reset_token()"
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+# Runs SecureCode on every push and pull request: the findings show up under Security → Code scanning,
+# and the check fails on anything high or critical. The examples folder is insecure on purpose, so it's left out.
+name: SecureCode
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tests
+        run: python -m unittest discover tests
+      - name: Scan
+        run: python -m securecode scan . --exclude "examples/*" --exclude "tests/*" --format sarif --out securecode.sarif
+      - name: Upload to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: securecode.sarif
+        continue-on-error: true  # code scanning needs a public repository (or GitHub Advanced Security)
+      - name: Fail on high or critical
+        run: python -m securecode scan . --exclude "examples/*" --exclude "tests/*" --fail-on high
