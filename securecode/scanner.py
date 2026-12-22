@@ -73,14 +73,31 @@ def _built_string(node) -> bool:
     if isinstance(node, ast.JoinedStr):
         return any(isinstance(v, ast.FormattedValue) for v in node.values)
     if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Mod, ast.Add)):
+        if _literal(node.left) and _literal(node.right):
+            return False  # "SELECT a " + "FROM b": only fixed text, nothing comes in at run time
         return _stringy(node.left) or _stringy(node.right)
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "format":
         return _stringy(node.func.value)
     return False
 
 
+def _literal(node) -> bool:
+    """Text fixed in the source: a string constant, an f-string with no values, or such pieces joined with +
+    (also a tuple of them, for "%s %s" % ("a", "b"))."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (str, int, float)):
+        return True
+    if isinstance(node, ast.JoinedStr):
+        return not any(isinstance(v, ast.FormattedValue) for v in node.values)
+    if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mod)):
+        return _literal(node.left) and _literal(node.right)
+    if isinstance(node, ast.Tuple):
+        return all(_literal(e) for e in node.elts)
+    return False
+
+
 def _stringy(node) -> bool:
-    return (isinstance(node, ast.Constant) and isinstance(node.value, str)) or isinstance(node, ast.JoinedStr) or _built_string(node)
+    return (isinstance(node, ast.Constant) and isinstance(node.value, str)) or isinstance(node, ast.JoinedStr) or _built_string(node) \
+        or (isinstance(node, ast.BinOp) and _literal(node) and _stringy(node.left))
 
 
 def _first_text(node) -> str:

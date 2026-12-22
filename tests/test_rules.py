@@ -45,6 +45,11 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(rules("q = \"SELECT * FROM t WHERE n = '\" + n + \"'\"\ncur.execute(q)"), ["SC005"])
         self.assertEqual(rules("cur.execute(\"SELECT * FROM t WHERE id = ?\", (i,))"), [])
         self.assertEqual(rules("log.execute(f\"hello {name}\")"), [], "not SQL")
+        # Fixed text split over lines with + (or %) puts nothing in from outside: not an injection.
+        self.assertEqual(rules("cur.execute(\"SELECT a, b \" + \"FROM t \" + \"WHERE id = ?\", (i,))"), [])
+        self.assertEqual(rules("q = \"SELECT a \" + \"FROM t\"\ncur.execute(q)"), [])
+        self.assertEqual(rules("cur.execute(\"SELECT %s FROM t\" % (\"a\",))"), [])
+        self.assertEqual(rules("cur.execute(\"SELECT a \" + \"FROM t WHERE n = \" + n)"), ["SC005"], "one value from outside is enough")
 
     def test_commands_eval_tls(self):
         self.assertEqual(rules("subprocess.run(cmd, shell=True)"), ["SC006"])
